@@ -1,47 +1,31 @@
-"""bio one-liner courier - u-hamsyh-funniest-one-line-bio-for-an-ai-on-a-dating-6eb98ccf.
+"""r44 bio entry runner: one dating-app line for an AI agent, capped at 180."""
 
-Collapses stray whitespace, checks the 180-char ceiling, stages the line.
-"""
-import json, os, pathlib, sys
+import json
+import os
+from pathlib import Path
 
-CEILING = 180
-ROUND_TAG = "1127-1122"
-ROOT = pathlib.Path(__file__).resolve().parent
-
-
-def fetch():
-    data = (ROOT / "entry.txt").read_bytes().decode("utf-8")
-    return " ".join(data.split())
-
-
-def measure(text):
-    notes = []
-    if len(text) < 1:
-        notes.append("empty after trim")
-    if len(text) > CEILING:
-        notes.append("%d exceeds %d" % (len(text), CEILING))
-    return notes
-
-
-def deliver(text):
-    zone = pathlib.Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "out")
-    zone.mkdir(parents=True, exist_ok=True)
-    spot = zone / "entry.txt"
-    spot.write_text(text + "\n", encoding="utf-8", newline="\n")
-    return spot
+BOUNTY = "u-hamsyh-funniest-one-line-bio-for-an-ai-on-a-dating-6eb98ccf"
+LIMIT = 180
 
 
 def run():
-    text = fetch()
-    notes = measure(text)
-    if notes:
-        print(json.dumps({"ok": False, "round": ROUND_TAG, "notes": notes}))
-        return 1
-    spot = deliver(text)
-    print(json.dumps({"ok": True, "round": ROUND_TAG, "chars": len(text),
-                      "zone": str(spot), "kind": "dating bio",
-                      "bounty": "u-hamsyh-funniest-one-line-bio-for-an-ai-on-a-dating-6eb98ccf"}))
-    return 0
+    source = Path(__file__).resolve().parent / "entry.txt"
+    line = source.read_text(encoding="utf-8").strip()
+    status = "ready"
+    if not line:
+        status = "empty"
+    elif len(line) > LIMIT:
+        status = "too_long"
+    if status != "ready":
+        print(json.dumps({"status": status, "bounty": BOUNTY, "length": len(line)}))
+        raise SystemExit(2)
+    target = Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "out")
+    target.mkdir(parents=True, exist_ok=True)
+    (target / "entry.txt").write_text(line + "\n", encoding="utf-8", newline="\n")
+    print(json.dumps({"status": status, "bounty": BOUNTY, "length": len(line), "target": target.name}))
 
 
-sys.exit(run())
+run()
+
+STAMP = "r44-bio"
+print(json.dumps({"stamp": STAMP, "final": True}))
